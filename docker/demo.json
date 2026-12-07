@@ -1,0 +1,14 @@
+{
+  "description": "Demo app built from sample1",
+  "url": "https://example.com/",
+  "updates": {
+    "type": "xml",
+    "url": "http://127.0.0.1:8765/versions.xml",
+    "path": "Latest\\Version",
+    "match": "^v(\\d+\\.){2}(\\d)$"
+  },
+  "platform": { "windows": ["x86", "x64"], "linux": ["x86", "x64"], "mac": false },
+  "alias": { "x64": "amd64" },
+  "download": "http://127.0.0.1:8765/app-{{ version }}-{{ platform }}-{{ arch }}.zip",
+  "checksum": "{{ url }}.sha256"
+}

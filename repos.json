@@ -1,0 +1,9 @@
+{
+    "main": "https://github.com/getpandora/.main",
+    "extras": "https://github.com/getpandora/.extras",
+    "versions": "https://github.com/getpandora/.versions",
+    "php": "https://github.com/getpandora/.php",
+    "nonportable": "https://github.com/getpandora/.nonportable",
+    "java": "https://github.com/getpandora/.java",
+    "games": "https://github.com/getpandora/.games"
+}

@@ -1,0 +1,33 @@
+# Rust (Cargo.lock is committed: Pandora is an executable)
+/target/
+**/*.rs.bk
+*.pdb
+
+# Editors
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+
+# Windows
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+
+# Release workflow
+.release-version
+dist/

@@ -1,0 +1,7 @@
+target/
+.git/
+.idea/
+.vscode/
+.editorconfig
+.gitignore
+.gitattributes

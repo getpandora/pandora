@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pandora.invalid/schema.json",
+  "title": "Pandora app manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "url", "updates", "platform"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "description": { "type": "string", "minLength": 1 },
+    "url": { "description": "The app's homepage.", "type": "string", "format": "uri", "pattern": "^https?://" },
+    "version": {
+      "description": "The current version. Written by 'pandora repo update'; never edit other fields to release a version.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+_-]*$"
+    },
+    "updates": {
+      "description": "Where the latest version is published.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "url"],
+      "properties": {
+        "type": { "enum": ["json", "xml", "raw"] },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "path": { "description": "Element (xml) or key (json) path, separated by '\\', '/' or (json) '.'.", "type": "string" },
+        "match": { "description": "Regex; '(name:...)' captures a variable, '(version:...)' the version.", "type": "string" },
+        "version_match": { "description": "Template that turns the captures into the version.", "type": "string" }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "windows": { "$ref": "#/definitions/support" },
+        "linux": { "$ref": "#/definitions/support" },
+        "mac": { "$ref": "#/definitions/support" }
+      }
+    },
+    "alias": {
+      "description": "Architecture name -> the text '{{ arch }}' renders as.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "download": {
+      "description": "URL template(s), or { url, headers, cookies } when the site needs more than a plain request. Headers and cookies are also sent for the checksum file.",
+      "oneOf": [
+        { "$ref": "#/definitions/perPlatform" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": { "$ref": "#/definitions/perPlatform" },
+            "headers": { "description": "Header name -> value.", "$ref": "#/definitions/strings" },
+            "cookies": { "description": "Cookie name -> value, sent as one Cookie header.", "$ref": "#/definitions/strings" }
+          }
+        }
+      ]
+    },
+    "checksum": { "$ref": "#/definitions/perPlatform" },
+    "provides": {
+      "description": "Commands the app provides: name -> path inside the app's folder. 'pandora alias use <name> <app>' switches between apps that provide the same command.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "depends": { "$ref": "#/definitions/lines" },
+    "notes": { "$ref": "#/definitions/lines" },
+    "scripts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pre_install": { "$ref": "#/definitions/lines" },
+        "install": { "$ref": "#/definitions/lines" },
+        "post_install": { "$ref": "#/definitions/lines" },
+        "pre_uninstall": { "$ref": "#/definitions/lines" },
+        "uninstall": { "$ref": "#/definitions/lines" },
+        "post_uninstall": { "$ref": "#/definitions/lines" }
+      }
+    }
+  },
+  "definitions": {
+    "support": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["x86", "x64", "arm64"] }
+        }
+      ]
+    },
+    "template": {
+      "description": "URL template using {{ version }}, {{ platform }}, {{ arch }} (and {{ url }} in checksum).",
+      "type": "string",
+      "pattern": "^(https?://|[{][{])"
+    },
+    "perPlatform": {
+      "oneOf": [
+        { "$ref": "#/definitions/template" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "windows": { "$ref": "#/definitions/template" },
+            "linux": { "$ref": "#/definitions/template" },
+            "mac": { "$ref": "#/definitions/template" }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "lines": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    }
+  }
+}
