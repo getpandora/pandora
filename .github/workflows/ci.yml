@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [ dev ] # development; `main` is tested by the release workflow
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # the release workflow runs these tests first
+
+jobs:
+  test:
+    name: Test
+    strategy:
+      matrix:
+        runs-on: [ windows-latest, ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Need at least 2 commits to properly gather changed files for linting
+          fetch-depth: 2
+      - name: Prepare Rust
+        run: rustup update
+      - name: Run tests
+        run: cargo test
