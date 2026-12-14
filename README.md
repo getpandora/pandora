@@ -141,7 +141,7 @@ Planned features. "Major" and "minor" are the size of the release each one is ex
 
 | Feature | What it covers | Release |
 |---|---|---|
-| User interface | Features still missing in the terminal, and a graphical interface | Major |
+| User interface | A terminal UI built with [Ratatui](https://ratatui.rs/) and a graphical UI built with [Slint](https://slint.dev/), plus features still missing in the terminal | Major |
 | CI composer | Compose a repository from a registry of manifests | Minor |
 | Scoop removal | Port the remaining reverse-engineered Scoop code to native Rust and remove what is left of Scoop | Minor |
 | Windows executable archives | Detect and extract archives packed inside Windows executables (self-extracting installers) | Minor |
