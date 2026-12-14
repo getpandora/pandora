@@ -1,0 +1,24 @@
+{
+  "description": "Sample3 Description",
+  "url": "https://example.com/",
+  "updates": {
+    "type": "raw",
+    "url": "https://example.com/",
+    "match": "<a href=\"(url:.+)\">",
+    "version_match": "{{ url | regex('v(\\d\\.){2}(\\d)') }}"
+  },
+  "platform": {
+    "windows": [
+      "x64",
+      "arm64"
+    ],
+    "linux": [
+      "x64",
+      "arm64"
+    ],
+    "mac": [
+      "x64",
+      "arm64"
+    ]
+  }
+}

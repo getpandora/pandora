@@ -1,0 +1,26 @@
+{
+  "description": "Sample2 Description",
+  "url": "https://example.com/",
+  "updates": {
+    "type": "xml",
+    "url": "https://example.com/repo/versions.xml",
+    "path": "Latest\\Version",
+    "match": "^v(\\d+\\.){2}(\\d)$"
+  },
+  "platform": {
+    "windows": [
+      "x86",
+      "x64"
+    ],
+    "linux": [
+      "x86",
+      "x64"
+    ],
+    "mac": false
+  },
+  "alias": {
+    "x86_64": "x86",
+    "x64": "amd64",
+    "arm64": "arm"
+  }
+}
