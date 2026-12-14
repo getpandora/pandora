@@ -2,13 +2,13 @@
   "branches": ["main"],
   "tagFormat": "v${version}",
   "plugins": [
-    ["@semantic-release/commit-analyzer", { "preset": "conventionalcommits" }],
-    ["@semantic-release/release-notes-generator", { "preset": "conventionalcommits" }],
+    ["@semantic-release/commit-analyzer", { "preset": "angular" }],
+    ["@semantic-release/release-notes-generator", { "preset": "angular" }],
     ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md" }],
     [
       "@semantic-release/exec",
       {
-        "verifyReleaseCmd": "test -z \"$EXPECTED_VERSION\" || test \"$EXPECTED_VERSION\" = \"${nextRelease.version}\" && echo ${nextRelease.version} > .release-version",
+        "verifyReleaseCmd": "if [ -n \"$EXPECTED_VERSION\" ] && [ \"$EXPECTED_VERSION\" != \"${nextRelease.version}\" ]; then echo \"The executables were built as $EXPECTED_VERSION, but the next release is ${nextRelease.version}; rerun the workflow.\" >&2; exit 1; fi; echo ${nextRelease.version} > .release-version",
         "prepareCmd": "sh .github/scripts/set-version.sh ${nextRelease.version} && cargo update --workspace"
       }
     ],
@@ -22,7 +22,10 @@
     [
       "@semantic-release/github",
       {
-        "assets": [{ "path": "dist/*" }]
+        "assets": [{ "path": "dist/*" }],
+        "successComment": false,
+        "failComment": false,
+        "releasedLabels": false
       }
     ]
   ]

@@ -1,0 +1,171 @@
+name: Release
+
+# semantic-release on every push to `main`. Angular-style commits decide the version:
+# `fix:` / `perf:` → patch, `feat:` → minor, a `BREAKING CHANGE:` footer → major
+# (the Angular preset does not read `feat!:`). Other types (`docs:`, `ci:`, ...) release nothing.
+#
+# 1. test     - the CI workflow on Windows, Linux and macOS.
+# 2. version  - a semantic-release dry run works out the next version, if any.
+# 3. build    - the executables, built with that version, one archive per target.
+# 4. release  - semantic-release tags `vX.Y.Z`, publishes the GitHub release with the
+#               archives, and commits the bumped Cargo.toml, Cargo.lock and CHANGELOG.md
+#               back to `main` (with [skip ci]). See .releaserc.json.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, and never cancel one that is running.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # semantic-release 26 and its plugins need Node 26.13 or newer.
+  NODE_VERSION: "26"
+
+jobs:
+  test:
+    name: Final Test
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Next version
+    runs-on: ubuntu-latest
+    needs: [ test ]
+    permissions:
+      contents: write # semantic-release checks that it could push, even in a dry run
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # semantic-release reads every tag and commit
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Work out the next version (dry run)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          npx --yes
+          -p semantic-release@26
+          -p @semantic-release/changelog@8
+          -p @semantic-release/exec@8
+          -p @semantic-release/git@12
+          -p @semantic-release/github@13
+          semantic-release --dry-run
+      - name: Report it
+        id: next
+        run: |
+          if [ -f .release-version ]; then
+            echo "version=$(cat .release-version)" >> "$GITHUB_OUTPUT"
+            echo "Next release: $(cat .release-version)"
+          else
+            echo "No release is due."
+          fi
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: [ version ]
+    if: needs.version.outputs.version != ''
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, runs-on: windows-latest }
+          - { target: aarch64-pc-windows-msvc, runs-on: windows-11-arm }
+          - { target: x86_64-unknown-linux-gnu, runs-on: ubuntu-latest }
+          - { target: aarch64-unknown-linux-gnu, runs-on: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, runs-on: macos-15-intel }
+          - { target: aarch64-apple-darwin, runs-on: macos-latest }
+    runs-on: ${{ matrix.runs-on }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set the version
+        run: sh .github/scripts/set-version.sh "$VERSION"
+      - name: Prepare Rust
+        run: |
+          rustup update
+          rustup target add "$TARGET"
+      - name: Build
+        run: cargo build --release --target "$TARGET"
+      - name: Package
+        run: |
+          mkdir -p dist
+          name="pandora-v$VERSION-$TARGET"
+          case "$TARGET" in
+            *windows*)
+              archive="$name.zip"
+              (cd "target/$TARGET/release" && 7z a -tzip "$GITHUB_WORKSPACE/dist/$archive" pandora.exe >/dev/null)
+              ;;
+            *)
+              archive="$name.tar.gz"
+              tar -czf "dist/$archive" -C "target/$TARGET/release" pandora
+              ;;
+          esac
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum "$archive" > "$archive.sha256"
+          else
+            shasum -a 256 "$archive" > "$archive.sha256"
+          fi
+          cat "$archive.sha256"
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: [ version, build ]
+    permissions:
+      contents: write # push the tag and the release commit, create the GitHub release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Collect the archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Stops the release if new commits changed the version after the build.
+          EXPECTED_VERSION: ${{ needs.version.outputs.version }}
+        run: >-
+          npx --yes
+          -p semantic-release@26
+          -p @semantic-release/changelog@8
+          -p @semantic-release/exec@8
+          -p @semantic-release/git@12
+          -p @semantic-release/github@13
+          semantic-release
